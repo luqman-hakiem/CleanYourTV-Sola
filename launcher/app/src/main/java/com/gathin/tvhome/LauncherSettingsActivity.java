@@ -398,8 +398,13 @@ public final class LauncherSettingsActivity extends Activity {
         footballHint = findViewById(R.id.footballHint);
         Runnable refresh = this::refreshFootball;
         sourceChoice.setOnClickListener(v -> {
-            if (FootballSource.GEMINI.equals(FootballSource.source(this))) {
+            String now = FootballSource.source(this);
+            if (FootballSource.GEMINI.equals(now)) {
                 choices.edit().putString(FootballSource.PREF_SOURCE, FootballSource.FOTMOB).apply();
+                HomeWidgets.forgetMatches(this);
+                refreshFootball();
+            } else if (FootballSource.FOTMOB.equals(now)) {
+                choices.edit().putString(FootballSource.PREF_SOURCE, FootballSource.ESPN).apply();
                 HomeWidgets.forgetMatches(this);
                 refreshFootball();
             } else if (choices.getString(FootballSource.PREF_GEMINI_KEY, "").isEmpty()) {
@@ -420,8 +425,10 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void refreshFootball() {
-        boolean gemini = FootballSource.GEMINI.equals(FootballSource.source(this));
-        sourceChoice.setText("Sumber jadwal: " + (gemini ? "Gemini" : "FotMob"));
+        String source = FootballSource.source(this);
+        boolean gemini = FootballSource.GEMINI.equals(source);
+        sourceChoice.setText("Sumber jadwal: " + (FootballSource.ESPN.equals(source) ? "ESPN"
+                : gemini ? "Gemini" : "FotMob"));
         String key = choices.getString(FootballSource.PREF_GEMINI_KEY, "");
         geminiKeyChoice.setText("Key Gemini: " + (key.isEmpty() ? "belum ada" : "tersimpan (…"
                 + key.substring(Math.max(0, key.length() - 4)) + ")"));
@@ -431,7 +438,8 @@ public final class LauncherSettingsActivity extends Activity {
                 : "Jadwal terakhir diambil " + java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
                 .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMM, HH.mm", new java.util.Locale("id", "ID"))) + ".");
         if (!error.isEmpty()) hint.append("\nPercobaan terakhir gagal: ").append(error);
-        if (gemini) hint.append("\nGemini menjawab berdasarkan pencarian Google; sesekali bisa keliru.");
+        if (FootballSource.ESPN.equals(source)) hint.append("\nESPN memuat jadwal terbaru tanpa API key.");
+        else if (gemini) hint.append("\nGemini menjawab berdasarkan pencarian Google; sesekali bisa keliru.");
         footballHint.setText(hint);
     }
 

@@ -550,8 +550,8 @@ final class HomeWidgets {
     private static final String PREF_MATCHES_KEY = "football_events_key";
     private static final String PREF_FETCHED_AT = "football_fetched_v2";
     private static final String PREF_TRIED_AT = "football_tried_v2";
-    /** FotMob: every 6 hours; every 5 minutes while a match is being played, 15 in the hours before one. */
-    private static final long FOTMOB_EVERY_MS = 6 * 3600_000L;
+    /** ESPN/FotMob: every 6 hours; every 5 minutes while a match is being played, 15 in the hours before one. */
+    private static final long DEFAULT_EVERY_MS = 6 * 3600_000L;
     private static final long NEAR_MATCH_MS = 15 * 60_000L;
     private static final long LIVE_EVERY_MS = 5 * 60_000L;
     /** Gemini: once a day, and once after each match has ended (to pick up the result and what is next). */
@@ -650,7 +650,7 @@ final class HomeWidgets {
     private void updateFootball(Instant now) {
         String teamId = FootballSource.teamId(activity);
         ballKicker.setText("JADWAL " + FootballSource.teamName(activity).toUpperCase(ID));
-        Badges.show(ballTeamLogo, FootballSource.badge(teamId), io, main, false);
+        Badges.show(ballTeamLogo, FootballSource.badge(activity), io, main, false);
         List<Match> list = new ArrayList<>();
         for (Match m : cachedMatches()) {
             if (stillListed(m, now)) list.add(m);
@@ -769,7 +769,8 @@ final class HomeWidgets {
         boolean ours = key.equals(prefs.getString(PREF_MATCHES_KEY, ""));
         long fetchedAt = ours ? prefs.getLong(PREF_FETCHED_AT, 0) : 0;
         long triedAt = prefs.getLong(PREF_TRIED_AT, 0);
-        if (t - triedAt < RETRY_MS && triedAt > fetchedAt) return;   // the last attempt failed: back off
+        if (!ours) prefs.edit().remove(FootballSource.PREF_ERROR).apply();
+        if (ours && t - triedAt < RETRY_MS && triedAt > fetchedAt) return;   // the last attempt failed: back off
         boolean due;
         if (fetchedAt == 0) {
             due = true;
@@ -781,7 +782,7 @@ final class HomeWidgets {
                 if (after <= t && after > fetchedAt) due = true;
             }
         } else {
-            long every = FOTMOB_EVERY_MS;
+            long every = DEFAULT_EVERY_MS;
             for (Match m : cachedMatches()) {
                 if (m.live(now)) {
                     every = LIVE_EVERY_MS;   // keep the score and the clock moving

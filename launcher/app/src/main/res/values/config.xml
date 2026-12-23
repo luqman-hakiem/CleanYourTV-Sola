@@ -534,10 +534,11 @@
 
     <!-- Home widgets (HomeWidgets): a row above the dock with the next prayer (location chosen by postal code
          in Launcher settings, times computed on the TV), a month calendar with the Hijri date, and a football
-         team's fixtures from FotMob or Gemini (Launcher settings → Sumber jadwal). -->
+         team's fixtures from ESPN (FotMob or Gemini as options; Launcher settings → Sumber jadwal). -->
     <bool name="home_widgets">true</bool>
-    <!-- The default team: its FotMob id and name (Launcher settings → Tim favorit changes it).
-         Manchester United is 10260. The league is only the hint used by the Gemini source. -->
+    <!-- The default team: its ESPN id and name (Launcher settings → Tim favorit changes it).
+         Manchester United is 360 on ESPN, 10260 on FotMob. The league is only the hint used by Gemini. -->
+    <string name="football_espn_id" translatable="false">360</string>
     <string name="football_team_id" translatable="false">10260</string>
     <string name="football_team_name" translatable="false">Manchester United</string>
     <string name="football_team_league" translatable="false">Premier League</string>

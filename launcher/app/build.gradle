@@ -11,8 +11,8 @@ android {
         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('com.gathin.tvhome')
         minSdk 26
         targetSdk 34
-        versionCode 73
-        versionName '3.63-countdown-text'
+        versionCode 74
+        versionName '3.64-espn-schedule'
     }
 
     buildTypes {

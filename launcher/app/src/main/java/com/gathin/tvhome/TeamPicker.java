@@ -13,8 +13,9 @@ import android.widget.Toast;
 import java.util.List;
 
 /**
- * Launcher settings → Tim favorit: type a club's name, pick it from FotMob's matches (name and league).
- * The FotMob id serves both sources: FotMob reads its fixtures by id, Gemini is asked by name and league.
+ * Launcher settings → Tim favorit: type a club's name, pick it from ESPN's teams (name and league).
+ * The id belongs to the active source: ESPN reads its fixtures by ESPN id, FotMob by FotMob id,
+ * and Gemini is asked by name and league.
  */
 final class TeamPicker {
 
@@ -54,7 +55,7 @@ final class TeamPicker {
         Thread t = new Thread(() -> {
             List<String[]> teams = null;
             try {
-                teams = FootballSource.searchTeams(term);
+                teams = FootballSource.searchTeams(activity, term);
             } catch (Exception ignored) {
                 teams = null;
             }
@@ -86,7 +87,8 @@ final class TeamPicker {
                     String[] team = teams.get(which);
                     HomeWidgets.forgetMatches(activity);
                     FootballSource.prefs(activity).edit()
-                            .putString(FootballSource.PREF_TEAM_ID, team[0])
+                            .putString(FootballSource.ESPN.equals(FootballSource.source(activity))
+                                    ? FootballSource.PREF_ESPN_ID : FootballSource.PREF_TEAM_ID, team[0])
                             .putString(FootballSource.PREF_TEAM_NAME, team[1])
                             .putString(FootballSource.PREF_TEAM_LEAGUE, team[2])
                             .apply();

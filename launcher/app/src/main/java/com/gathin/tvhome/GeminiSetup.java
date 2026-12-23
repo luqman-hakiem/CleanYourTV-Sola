@@ -67,9 +67,9 @@ final class GeminiSetup {
                 .setNeutralButton("Hapus key", (d, w) -> {
                     FootballSource.prefs(activity).edit().remove(FootballSource.PREF_GEMINI_KEY)
                             .remove(FootballSource.PREF_GEMINI_MODEL)
-                            .putString(FootballSource.PREF_SOURCE, FootballSource.FOTMOB).apply();
+                            .putString(FootballSource.PREF_SOURCE, FootballSource.ESPN).apply();
                     HomeWidgets.forgetMatches(activity);
-                    Toast.makeText(activity, "Key dihapus. Sumber jadwal kembali ke FotMob.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(activity, "Key dihapus. Sumber jadwal kembali ke ESPN.", Toast.LENGTH_LONG).show();
                     onDone.run();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
