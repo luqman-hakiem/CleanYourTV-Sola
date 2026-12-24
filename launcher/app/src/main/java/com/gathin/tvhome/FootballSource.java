@@ -135,9 +135,21 @@ final class FootballSource {
         JSONObject sched = new JSONObject(get(ESPN_API + "all/teams/" + teamId + "/schedule?region=us&lang=en",
                 null, 4 << 20));
         addEspn(sched.optJSONArray("events"), byId, teamId, ourBadge, ourName);
+        // The team endpoint exposes only one nextEvent; scan the daily scoreboard (all competitions)
+        // until the card has a few upcoming fixtures. Stop early on the first days that fill the rows.
+        Instant now = Instant.now();
+        LocalDate day = LocalDate.now(java.time.ZoneOffset.UTC);
+        for (int d = 0; d <= 21 && upcoming(byId, now) < 4; d++) {
+            try {
+                JSONObject board = new JSONObject(get(ESPN_API + "all/scoreboard?dates="
+                        + day.plusDays(d).format(DateTimeFormatter.BASIC_ISO_DATE), null, 2 << 20));
+                addEspn(board.optJSONArray("events"), byId, teamId, ourBadge, ourName);
+            } catch (Exception ignored) {
+                // one day missing still leaves the rest
+            }
+        }
         if (byId.isEmpty()) throw new Exception("ESPN tidak memberi jadwal untuk tim ini");
 
-        Instant now = Instant.now();
         List<JSONObject> played = new ArrayList<>();
         List<JSONObject> ahead = new ArrayList<>();
         for (JSONObject e : byId.values()) {
@@ -165,6 +177,18 @@ final class FootballSource {
     private static final java.util.Comparator<JSONObject> BY_START =
             (a, b) -> a.optString("strTimestamp").compareTo(b.optString("strTimestamp"));
 
+    private static int upcoming(java.util.Map<String, JSONObject> events, Instant now) {
+        int n = 0;
+        for (JSONObject e : events.values()) {
+            if (e.optBoolean("boolFinished")) continue;
+            try {
+                if (Instant.parse(e.optString("strTimestamp")).isAfter(now)) n++;
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return n;
+    }
+
     private static void addEspn(JSONArray list, java.util.Map<String, JSONObject> out, String teamId,
                                 String ourBadge, String ourName) throws Exception {
         for (int i = 0; list != null && i < list.length(); i++) {
@@ -186,6 +210,8 @@ final class FootballSource {
             JSONObject type = st == null ? null : st.optJSONObject("type");
             String state = type == null ? "" : type.optString("state");
             String detail = type == null ? "" : type.optString("shortDetail");
+            String low = detail.toLowerCase(Locale.ROOT);
+            if (low.contains("cancel") || low.contains("postpon")) continue;
             boolean finished = "post".equals(state) || type != null && type.optBoolean("completed")
                     || detail.matches("FT.*|AET|PEN.*");
             boolean started = !"pre".equals(state) && !detail.equals("Scheduled");
@@ -214,8 +240,7 @@ final class FootballSource {
             e.put("strAwayTeam", aName.isEmpty() ? ourName : aName);
             e.put("strHomeTeamBadge", oursHome ? ourBadge : badgeOf(ht));
             e.put("strAwayTeamBadge", oursAway ? ourBadge : badgeOf(at));
-            JSONObject league = ev.optJSONObject("league");
-            e.put("strLeague", league == null ? "" : HomeWidgets.clean(league.optString("name")));
+            e.put("strLeague", leagueOf(ev));
             e.put("boolFinished", finished);
             if (started) {
                 String hs = score(home), as = score(away);
@@ -232,10 +257,31 @@ final class FootballSource {
         }
     }
 
+    /** Competition name: on the team endpoints each event has "league"; the daily scoreboard has a season slug. */
+    private static String leagueOf(JSONObject ev) {
+        JSONObject league = ev.optJSONObject("league");
+        String name = league == null ? "" : HomeWidgets.clean(league.optString("name"));
+        if (!name.isEmpty()) return name;
+        JSONObject season = ev.optJSONObject("season");
+        Matcher m = Pattern.compile("^\\d{4}-\\d{2,4}-(.*)$").matcher(season == null ? ""
+                : season.optString("slug"));
+        if (!m.find()) return "";
+        String[] words = m.group(1).split("-");
+        StringBuilder out = new StringBuilder();
+        for (String w : words) {
+            if (w.isEmpty()) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return out.toString();
+    }
+
     private static String badgeOf(JSONObject team) {
-        JSONArray logos = team.optJSONArray("logos");
-        if (logos == null || logos.length() == 0) return "";
-        String url = HomeWidgets.clean(logos.optJSONObject(0).optString("href"));
+        String url = HomeWidgets.clean(team.optString("logo"));
+        if (url.isEmpty()) {
+            JSONArray logos = team.optJSONArray("logos");
+            if (logos != null && logos.length() > 0) url = HomeWidgets.clean(logos.optJSONObject(0).optString("href"));
+        }
         return url.startsWith("https://a.espncdn.com/") ? url : "";
     }
 
